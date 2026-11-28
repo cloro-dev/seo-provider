@@ -7,7 +7,7 @@ server. With your own cloro API key, `seo` gets:
 - live Google results for `seo research serp`,
 - Google or Bing organic results with the ads and the pages the AI Overview
   cites,
-- answers from ChatGPT, Google AI Mode, Gemini and Bing AI Mode, with a check
+- answers from ChatGPT, Google AI Mode, Gemini, Bing AI Mode and Meta AI, with a check
   of whether each answer cites your site, mentions it, or neither.
 
 The package runs only on your machine, in the `seo` CLI and the local MCP
@@ -89,7 +89,7 @@ seo providers run cloro ai-answers --params '{"domain":"example.com","questions"
 | --- | --- |
 | `domain` | The site to look for. Required. |
 | `questions` | 1 to 5 questions. |
-| `engines` | Any of `chatgpt`, `google_ai_mode`, `gemini`, `bing_ai_mode`. Default all four. |
+| `engines` | Any of `chatgpt`, `google_ai_mode`, `gemini`, `bing_ai_mode`, `meta_ai`. Default all five. |
 | `brand` | Names that count as a mention. Default the first part of the domain. |
 | `country` | Two-letter country code. Default `US`. |
 | `waitSeconds` | Seconds to wait before reading the answers. Default 45 (20 for `serp`). |
@@ -97,6 +97,10 @@ seo providers run cloro ai-answers --params '{"domain":"example.com","questions"
 
 Each row has the `question`, the `engine`, the `result`, the cited URL, up to
 8 other cited sites, the date of the answer and the credits it cost.
+
+Meta AI is not available in CN and RU. It gives no answer to some product
+questions (for example "best X"). Such a row comes back `unavailable`, cloro
+does not charge it, and a new run does not help.
 
 ### Answers that are not ready
 
@@ -120,7 +124,7 @@ in the result is what cloro charged for the tasks in that result.
 | Google search (`serp-snapshot`) | 3, plus 2 for each page after the first |
 | Google or Bing search with AI Overview (`serp`) | 5 |
 | ChatGPT answer | 5 |
-| Google AI Mode, Gemini or Bing AI Mode answer | 4 |
+| Google AI Mode, Gemini, Bing AI Mode or Meta AI answer | 4 |
 
 cloro charges a request only when it succeeds. Plans and prices:
 [cloro.dev/pricing](https://cloro.dev/pricing/?utm_source=seo-provider&utm_medium=byok).

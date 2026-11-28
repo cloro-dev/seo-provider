@@ -493,6 +493,7 @@ test('ai-answers queues every engine and returns what is not ready as pending', 
           },
           { success: true, index: 2, task: { id: id(3) } },
           { success: true, index: 3, task: { id: id(4) } },
+          { success: true, index: 4, task: { id: id(5) } },
         ],
       }),
       () => ({
@@ -526,9 +527,10 @@ test('ai-answers queues every engine and returns what is not ready as pending', 
       ['AIMODE', 'seo-ai-answers:google_ai_mode:US:2026-11-09:what is the best crm'],
       ['GEMINI', 'seo-ai-answers:gemini:US:2026-11-09:what is the best crm'],
       ['BING_AIMODE', 'seo-ai-answers:bing_ai_mode:US:2026-11-09:what is the best crm'],
+      ['META_AI', 'seo-ai-answers:meta_ai:US:2026-11-09:what is the best crm'],
     ],
   )
-  assert.deepEqual(out.pendingTasks, [id(1), id(2), id(3), id(4)])
+  assert.deepEqual(out.pendingTasks, [id(1), id(2), id(3), id(4), id(5)])
   assert.deepEqual(
     out.rows.map((row) => [row.engine, row.result]),
     [
@@ -536,6 +538,7 @@ test('ai-answers queues every engine and returns what is not ready as pending', 
       ['google_ai_mode', 'pending'],
       ['gemini', 'pending'],
       ['bing_ai_mode', 'pending'],
+      ['meta_ai', 'pending'],
     ],
   )
   assert.equal(out.credits, 0)
@@ -586,6 +589,13 @@ test('ai-answers reads tasks back and judges each finished answer', async () => 
       },
       response: { error: { code: 'MODEL_ERROR', message: 'No answer after 5 attempts' } },
     }),
+    finished(6, 'META_AI', 'meta_ai', 4, {
+      text: 'Many agencies use Acme CRM.',
+      sources: [{ position: 1, label: 'Agency tools', url: 'https://agency.test/crm/' }],
+      citationPills: [
+        { position: 1, label: 'Agency tools', url: 'https://agency.test/crm/', domain: 'agency.test', citationPillId: 1 },
+      ],
+    }),
     () => {
       // cloro deletes a task 24 hours after it was created.
       throw Object.assign(new Error('cloro returned HTTP 404.'), { status: 404 })
@@ -594,14 +604,14 @@ test('ai-answers reads tasks back and judges each finished answer', async () => 
   const out = (await aiAnswers.run(
     {
       ...connection,
-      params: { domain: 'https://www.acme.io/', tasks: [id(1), id(2), id(3), id(4), id(5)] },
+      params: { domain: 'https://www.acme.io/', tasks: [id(1), id(2), id(3), id(4), id(6), id(5)] },
     },
     run,
   )) as { rows: Record<string, unknown>[]; pendingTasks: string[]; credits: number }
   output(aiAnswers, out)
-  assert.equal(run.requests.length, 5)
+  assert.equal(run.requests.length, 6)
   assert.ok(run.requests.every((request) => request.method === undefined))
-  assert.equal(out.credits, 13)
+  assert.equal(out.credits, 17)
   assert.deepEqual(out.pendingTasks, [])
   assert.deepEqual(
     out.rows.map((row) => [row.engine, row.result, row.citedUrl, row.sources, row.answeredAt]),
@@ -610,12 +620,13 @@ test('ai-answers reads tasks back and judges each finished answer', async () => 
       ['google_ai_mode', 'mentioned', null, ['reviews.test'], '2026-11-05'],
       ['gemini', 'neither', null, ['sheets.test'], '2026-11-05'],
       ['bing_ai_mode', 'unavailable', null, [], null],
+      ['meta_ai', 'mentioned', null, ['agency.test'], '2026-11-05'],
       [null, 'unavailable', null, [], null],
     ],
   )
   assert.equal(out.rows[0]?.question, 'what is the best crm')
   assert.equal(out.rows[3]?.error, 'cloro: MODEL_ERROR, No answer after 5 attempts')
-  assert.match(String(out.rows[4]?.error), /24 hours/u)
+  assert.match(String(out.rows[5]?.error), /24 hours/u)
 })
 
 test('ai-answers refuses a Bing prompt over the limit before it queues', async () => {

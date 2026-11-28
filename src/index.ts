@@ -40,6 +40,7 @@ const ENGINES = {
   google_ai_mode: { type: 'AIMODE', credits: 4 },
   gemini: { type: 'GEMINI', credits: 4 },
   bing_ai_mode: { type: 'BING_AIMODE', credits: 4 },
+  meta_ai: { type: 'META_AI', credits: 4 },
 } as const
 type EngineName = keyof typeof ENGINES
 const ENGINE_NAMES = Object.keys(ENGINES) as EngineName[]
@@ -1082,7 +1083,7 @@ const serp: SeoProviderActionAdapter = {
 const aiAnswers: SeoProviderActionAdapter = {
   id: 'ai-answers',
   description:
-    'Ask ChatGPT, Google AI Mode, Gemini and Bing AI Mode up to 5 questions and report if each answer cites the site, mentions it, or neither. Answers not ready come back as pendingTasks.',
+    'Ask ChatGPT, Google AI Mode, Gemini, Bing AI Mode and Meta AI up to 5 questions and report if each answer cites the site, mentions it, or neither. Answers not ready come back as pendingTasks.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -1098,7 +1099,7 @@ const aiAnswers: SeoProviderActionAdapter = {
         items: { type: 'string', enum: ENGINE_NAMES },
         minItems: 1,
         maxItems: ENGINE_NAMES.length,
-        description: 'Engines to ask. Default all four.',
+        description: 'Engines to ask. Default all five.',
       },
       brand: strings(
         5,
@@ -1162,7 +1163,7 @@ const activate: SeoProviderActivate = (host) => {
     id: 'cloro',
     displayName: 'cloro',
     description:
-      'Live Google and Bing results, AI Overview sources and answers from ChatGPT, Google AI Mode, Gemini and Bing AI Mode, from cloro.',
+      'Live Google and Bing results, AI Overview sources and answers from ChatGPT, Google AI Mode, Gemini, Bing AI Mode and Meta AI, from cloro.',
     kinds: ['search-results', 'ai-data'],
     connection: {
       fields: [
