@@ -1,7 +1,7 @@
 {
   "name": "@cloro-dev/seo-provider",
-  "version": "0.3.0",
-  "description": "cloro provider for the seo package: live Google and Bing results, AI Overview sources and AI answers from ChatGPT, Google AI Mode, Gemini and Bing AI Mode.",
+  "version": "0.4.0",
+  "description": "cloro provider for the seo package: live Google and Bing results, AI Overview sources and AI answers from ChatGPT, Google AI Mode, Gemini, Bing AI Mode and Meta AI.",
   "author": "cloro",
   "type": "module",
   "license": "MIT",
@@ -22,6 +22,7 @@
     "chatgpt",
     "gemini",
     "ai-mode",
+    "meta-ai",
     "provider"
   ],
   "main": "./dist/index.js",
