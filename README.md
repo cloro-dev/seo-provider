@@ -18,7 +18,7 @@ request through `seo`, which keeps the key and limits the requests.
 
 - Node.js 22.19 or newer
 - `seo` 0.17.3 or newer: `npm install --global seo`
-- A cloro API key. The Free plan has 500 credits a month:
+- A cloro API key. The Free plan has up to 3,000 credits a month:
   [sign up](https://dashboard.cloro.dev/api-keys?utm_source=seo-provider&utm_medium=byok).
 
 ## Install and connect
