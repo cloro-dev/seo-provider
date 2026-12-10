@@ -1,6 +1,6 @@
 # cloro provider for seo
 
-Adds [cloro](https://cloro.dev/?utm_source=seo-provider&utm_medium=byok) to
+Adds [cloro](https://cloro.com/?utm_source=seo-provider&utm_medium=byok) to
 [`seo`](https://github.com/iannuttall/seo), the SEO command line tool and MCP
 server. With your own cloro API key, `seo` gets:
 
@@ -19,7 +19,7 @@ request through `seo`, which keeps the key and limits the requests.
 - Node.js 22.19 or newer
 - `seo` 0.17.3 or newer: `npm install --global seo`
 - A cloro API key. The Free plan has up to 3,000 credits a month:
-  [sign up](https://dashboard.cloro.dev/api-keys?utm_source=seo-provider&utm_medium=byok).
+  [sign up](https://dashboard.cloro.com/api-keys?utm_source=seo-provider&utm_medium=byok).
 
 ## Install and connect
 
@@ -127,7 +127,7 @@ in the result is what cloro charged for the tasks in that result.
 | Google AI Mode, Gemini, Bing AI Mode or Meta AI answer | 4 |
 
 cloro charges a request only when it succeeds. Plans and prices:
-[cloro.dev/pricing](https://cloro.dev/pricing/?utm_source=seo-provider&utm_medium=byok).
+[cloro.com/pricing](https://cloro.com/pricing/?utm_source=seo-provider&utm_medium=byok).
 The cost estimate that `seo` shows uses the highest paid rate per credit
 (Lite plan), so larger plans pay less than the estimate.
 
