@@ -39,9 +39,22 @@ seo research serp --provider cloro --keywords "crm software,best crm"
 ```
 
 This uses the `serp-snapshot` capability: one Google search per keyword, by
-country, language and device (desktop or mobile), up to 100 results. It
-queues the search on cloro's async API and reads it until it finishes, up to
-about a minute.
+country, language and device (desktop or mobile). It queues the search on
+cloro's async API and reads it until it finishes, up to about a minute.
+
+Google gives up to 30 results (3 pages) on desktop and mobile. For 31 to 100
+results, set the device to mobile:
+
+```sh
+seo research serp --provider cloro --keywords "crm software" --device mobile --depth 100
+```
+
+Past 30 results, cloro loads the next pages on Google's phone page
+(`infiniteScroll`). The price is the same as for the same number of pages.
+If you do not set the device, a search past 30 results runs on mobile and
+the result has a warning about it. A request for desktop past 30 results
+gives an error and costs no credits. The `page` of each result is its
+position divided by 10, rounded up.
 
 ## Actions
 

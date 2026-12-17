@@ -195,6 +195,105 @@ test('serp-snapshot queues one Google task and reads it until it finishes', asyn
   assert.equal(out.cost.native?.actualUnits, 5)
 })
 
+// A finished Google task with one organic result at each position, all on
+// page 1, as cloro returns them with infiniteScroll.
+function snapshotRun(positions: number[]) {
+  return runtime([
+    () => ({ success: true, results: [{ success: true, index: 0, task: { id: id(1) } }] }),
+    () => ({
+      task: { id: id(1), taskType: 'GOOGLE', status: 'COMPLETED' },
+      credits: { creditsToCharge: 9, creditsCharged: 9 },
+      response: {
+        organicResults: positions.map((position) => ({
+          position,
+          title: `Result ${position}`,
+          link: `https://www.example.com/${position}/`,
+          page: 1,
+        })),
+      },
+    }),
+  ])
+}
+
+const market = (device?: 'desktop' | 'mobile') => ({
+  searchEngine: 'google' as const,
+  countryCode: 'US',
+  languageCode: 'en',
+  ...(device ? { device } : {}),
+})
+
+test('serp-snapshot sends 3 pages on desktop for a depth of 30', async () => {
+  const capability = (await registration()).capabilities[0]
+  if (capability?.id !== 'serp-snapshot') throw new Error('No SERP snapshot.')
+  const run = snapshotRun([1, 30])
+  const out = await capability.run(
+    { ...connection, keyword: 'crm', market: market('desktop'), depth: 30 },
+    run,
+  )
+  assert.deepEqual(run.requests[0]?.body && JSON.parse(run.requests[0].body), [
+    {
+      taskType: 'GOOGLE',
+      payload: { query: 'crm', country: 'US', hl: 'en', device: 'desktop', pages: 3 },
+    },
+  ])
+  assert.deepEqual(out.request.filters, {
+    countryCode: 'US',
+    languageCode: 'en',
+    device: 'desktop',
+    pages: 3,
+  })
+})
+
+test('serp-snapshot uses infiniteScroll on mobile past a depth of 30', async () => {
+  const capability = (await registration()).capabilities[0]
+  if (capability?.id !== 'serp-snapshot') throw new Error('No SERP snapshot.')
+  for (const device of ['mobile', undefined] as const) {
+    const run = snapshotRun([1, 10, 11, 30, 31, 45])
+    const out = await capability.run(
+      { ...connection, keyword: 'crm', market: market(device), depth: 45 },
+      run,
+    )
+    assert.deepEqual(run.requests[0]?.body && JSON.parse(run.requests[0].body), [
+      {
+        taskType: 'GOOGLE',
+        payload: {
+          query: 'crm',
+          country: 'US',
+          hl: 'en',
+          device: 'mobile',
+          pages: 5,
+          infiniteScroll: true,
+        },
+      },
+    ])
+    // cloro gives page 1 to every row. The page comes from the position.
+    assert.deepEqual(
+      out.organicResults.map((row) => [row.rankAbsolute, row.page]),
+      [[1, 1], [10, 1], [11, 2], [30, 3], [31, 4], [45, 5]],
+    )
+    assert.equal(out.pagesCount, 5)
+    assert.equal(out.request.filters.device, 'mobile')
+    assert.equal(out.request.filters.infiniteScroll, true)
+    assert.equal(out.cost.native?.estimatedUnits, 11)
+    // Only a search with no device gets the warning.
+    assert.equal(
+      out.qualityWarnings.some((warning) => warning.code === 'mobile-results'),
+      device === undefined,
+    )
+  }
+})
+
+test('serp-snapshot refuses desktop past a depth of 30 and sends nothing', async () => {
+  const capability = (await registration()).capabilities[0]
+  if (capability?.id !== 'serp-snapshot') throw new Error('No SERP snapshot.')
+  const run = runtime([])
+  await assert.rejects(
+    capability.run({ ...connection, keyword: 'crm', market: market('desktop'), depth: 31 }, run),
+    { code: 'configuration', message: /only on mobile/u },
+  )
+  assert.equal(run.requests.length, 0)
+})
+
 test('serp queues one batch, waits, and reads organic and AI Overview rows', async () => {
   const serp = await action('serp')
   const run = runtime([

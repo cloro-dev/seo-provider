@@ -13,6 +13,9 @@ import type {
 const API = 'https://api.cloro.dev'
 const RESULTS_PER_PAGE = 10
 const MAX_DEPTH = 100
+// Google gives at most 3 pages (30 results) to a normal request. Past that,
+// cloro needs infiniteScroll, which works only on a phone.
+const MAX_PAGED_DEPTH = 30
 // The Lite plan rate ($30 for 37,500 credits), the highest per-credit rate
 // of the paid plans. Larger plans pay less, so the estimate is an upper
 // bound.
@@ -148,8 +151,26 @@ function snapshotMarket(value: SeoSearchMarket) {
   return {
     countryCode: country(value.countryCode),
     languageCode: value.languageCode,
-    device: value.device ?? 'desktop',
+    device: value.device,
   }
+}
+
+// A depth of 30 or less uses pages on the device that the caller set
+// (default desktop). A larger depth uses infiniteScroll on mobile. If the
+// caller set desktop, it is an error: mobile results are not desktop
+// results. seo 0.17.3 sends a device only for mobile, so its default
+// (no device) gets mobile results and a quality warning.
+function snapshotDevice(device: SeoSearchMarket['device'], depth: number) {
+  if (depth <= MAX_PAGED_DEPTH) {
+    return { device: device ?? 'desktop', infiniteScroll: false }
+  }
+  if (device === 'desktop') {
+    throw failure(
+      'configuration',
+      `cloro returns more than ${MAX_PAGED_DEPTH} Google results only on mobile. Set the device to mobile, or use a depth of ${MAX_PAGED_DEPTH} or less.`,
+    )
+  }
+  return { device: 'mobile' as const, infiniteScroll: true }
 }
 
 function pagesFor(depth: number): number {
@@ -194,6 +215,7 @@ async function serpSnapshot(
   }
   const market = snapshotMarket(input.market)
   const pages = pagesFor(input.depth)
+  const { device, infiniteScroll } = snapshotDevice(market.device, input.depth)
   const [queued] = await queue(input, runtime, 'serp-snapshot:queue', [
     {
       taskType: 'GOOGLE',
@@ -201,8 +223,9 @@ async function serpSnapshot(
         query: keyword,
         country: market.countryCode,
         hl: market.languageCode,
-        device: market.device,
+        device,
         ...(pages > 1 ? { pages } : {}),
+        ...(infiniteScroll ? { infiniteScroll } : {}),
       },
     },
   ])
@@ -232,14 +255,13 @@ async function serpSnapshot(
       return []
     }
     if (rank < 1) return []
+    // With infiniteScroll, every result has page 1, so the page comes from
+    // the position. The position counts on across the pages in both modes.
     return [
       {
         rankGroup: rank,
         rankAbsolute: rank,
-        page:
-          typeof item.page === 'number'
-            ? item.page
-            : Math.ceil(rank / RESULTS_PER_PAGE),
+        page: Math.ceil(rank / RESULTS_PER_PAGE),
         domain: hostOf(url) ?? '',
         url,
         title: text(item.title),
@@ -263,6 +285,13 @@ async function serpSnapshot(
       message: `cloro charged ${task.credits} credits. Their money value depends on the plan, so the estimate uses the highest paid rate per credit.`,
     },
   ]
+  if (infiniteScroll && market.device === undefined) {
+    qualityWarnings.push({
+      code: 'mobile-results',
+      field: 'request.filters.device',
+      message: `cloro returns more than ${MAX_PAGED_DEPTH} Google results only on mobile, so these are mobile results.`,
+    })
+  }
   if (invalidRows > 0) {
     qualityWarnings.push({
       code: 'invalid-organic-results',
@@ -312,8 +341,9 @@ async function serpSnapshot(
       filters: {
         countryCode: market.countryCode,
         languageCode: market.languageCode,
-        device: market.device,
+        device,
         pages,
+        ...(infiniteScroll ? { infiniteScroll } : {}),
       },
       sort: ['rankAbsolute:ascending', 'url:codepoint-ascending'],
     },
