@@ -132,8 +132,7 @@ async function verify(
 
 // --- SERP snapshot ------------------------------------------------------------
 // One async Google task, read until it finishes. A sync request can take
-// longer than the host's 15-second request timeout when cloro retries, and
-// the async API costs 2 credits less.
+// longer than the host's 15-second request timeout when cloro retries.
 
 function snapshotMarket(value: SeoSearchMarket) {
   if (value.searchEngine !== 'google') {
